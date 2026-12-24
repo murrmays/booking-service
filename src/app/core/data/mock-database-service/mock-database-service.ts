@@ -32,43 +32,17 @@ export class MockDatabaseService {
     return of(room).pipe(delay(200));
   }
   searchRooms(filter: RoomFilter): Observable<Room[]> {
-    const allRooms = this.readFromStorage<Room[]>(this.room_key);
-    const allBookings = this.readFromStorage<Booking[]>(this.booking_key);
-
-    const bookingsToday = allBookings.filter((b) => b.date === filter.date);
-
-    const availableRooms = allRooms.filter((room) => {
-      if (filter.minCapacity && room.capacity < filter.minCapacity) {
-        return false;
-      }
-
-      if (
-        filter.equipSearch &&
-        typeof filter.equipSearch === 'string' &&
-        filter.equipSearch.length > 0
-      ) {
-        const search = filter.equipSearch.toLowerCase();
-        const hasMatch = room.equipment.some((item) => item.toLowerCase().includes(search));
-        if (!hasMatch) return false;
-      }
-      const isOccupied = bookingsToday.some((booking) => {
-        const isSameRoom = booking.room.id === room.id;
-
-        const hasTimeOverlap = this.isTimeOverlapping(
-          filter.startTime,
-          filter.endTime,
-          booking.startTime,
-          booking.endTime,
-        );
-
-        return isSameRoom && hasTimeOverlap;
-      });
-
-      return !isOccupied;
-    });
-
-    return of(availableRooms).pipe(delay(500));
+    const rooms = this.readFromStorage<Room[]>(this.room_key);
+    return of(
+      rooms.filter(
+        (room) =>
+          this.matchesCapacity(room, filter) &&
+          this.matchesEquipment(room, filter) &&
+          this.isRoomAvailable(room, filter),
+      ),
+    ).pipe(delay(500));
   }
+
   getBookings(): Observable<Booking[]> {
     this.updateExpiredBookings();
     const bookings = this.readFromStorage<Booking[]>(this.booking_key);
@@ -123,10 +97,12 @@ export class MockDatabaseService {
 
     return of(updatedBooking).pipe(delay(400));
   }
+
   getUsers(): Observable<User[]> {
     const users = this.readFromStorage<User[]>(this.users_key);
     return of(users).pipe(delay(200));
   }
+
   checkTimeOverlap(
     roomId: string,
     date: string,
@@ -150,6 +126,7 @@ export class MockDatabaseService {
   private saveToStorage(key: string, data: any) {
     localStorage.setItem(key, JSON.stringify(data));
   }
+
   private updateExpiredBookings() {
     const allBookings = this.readFromStorage<Booking[]>(this.booking_key);
     const now = new Date();
@@ -167,15 +144,39 @@ export class MockDatabaseService {
     });
     if (wasChanged) this.saveToStorage(this.booking_key, bookingsToUpdate);
   }
+
   private isTimeOverlapping(startA: string, endA: string, startB: string, endB: string): boolean {
     return startA < endB && endA > startB;
   }
+  private matchesCapacity(room: Room, filter: RoomFilter): boolean {
+    return filter.minCapacity == null || room.capacity >= filter.minCapacity;
+  }
+  private matchesEquipment(room: Room, filter: RoomFilter): boolean {
+    const search = filter.equipSearch?.trim().toLowerCase();
+
+    if (!search) {
+      return true;
+    }
+
+    return room.equipment?.some((item) => item.toLowerCase().includes(search)) ?? false;
+  }
+  private isRoomAvailable(room: Room, filter: RoomFilter): boolean {
+    const bookingsToday = this.readFromStorage<Booking[]>(this.booking_key).filter(
+      (b) => b.date === filter.date,
+    );
+
+    const roomBookings = bookingsToday.filter((booking) => booking.room.id === room.id);
+
+    return !roomBookings.some((booking) =>
+      this.isTimeOverlapping(filter.startTime, filter.endTime, booking.startTime, booking.endTime),
+    );
+  }
+
   private seedDatabase() {
     this.seedUsers();
     this.seedRooms();
     this.seedBookings();
   }
-
   private seedUsers() {
     if (!localStorage.getItem(this.users_key)) {
       const demoUsers: User[] = [
