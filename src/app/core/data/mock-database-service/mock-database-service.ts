@@ -1,11 +1,10 @@
-import { Component, inject } from '@angular/core';
-import { delay, map, Observable, of } from 'rxjs';
+import { Component } from '@angular/core';
+import { delay, Observable, of } from 'rxjs';
 import { Booking } from '../../../features/book-room/domain/booking/models/booking';
 import { Room } from '../../../features/book-room/domain/room/models/room';
 import { BookingDraft } from '../../../features/book-room/domain/booking/models/booking-draft';
 import { RoomFilter } from '../../../features/book-room/domain/room/models/room-filter';
 import { User } from '../../domain/models/user';
-import { AuthService } from '../auth-service/auth-service';
 import { BookingStatus } from '../../../features/my-bookings/domain/models/booking-status';
 
 @Component({
@@ -172,6 +171,22 @@ export class MockDatabaseService {
     return startA < endB && endA > startB;
   }
   private seedDatabase() {
+    this.seedUsers();
+    this.seedRooms();
+    this.seedBookings();
+  }
+
+  private seedUsers() {
+    if (!localStorage.getItem(this.users_key)) {
+      const demoUsers: User[] = [
+        { id: crypto.randomUUID(), name: 'Алекс', role: 'работник' },
+        { id: crypto.randomUUID(), name: 'Борис', role: 'работник' },
+        { id: crypto.randomUUID(), name: 'Гена', role: 'админ' },
+      ];
+      this.saveToStorage(this.users_key, demoUsers);
+    }
+  }
+  private seedRooms() {
     if (!localStorage.getItem(this.room_key)) {
       const demoRooms: Room[] = [
         { id: crypto.randomUUID(), name: 'Альфа', capacity: 4, equipment: ['Белая доска'] },
@@ -185,16 +200,10 @@ export class MockDatabaseService {
       ];
       this.saveToStorage(this.room_key, demoRooms);
     }
+  }
+  private seedBookings() {
     if (!localStorage.getItem(this.booking_key)) {
       this.saveToStorage(this.booking_key, []);
-    }
-    if (!localStorage.getItem(this.users_key)) {
-      const demoUsers: User[] = [
-        { id: crypto.randomUUID(), name: 'Алекс', role: 'работник' },
-        { id: crypto.randomUUID(), name: 'Борис', role: 'работник' },
-        { id: crypto.randomUUID(), name: 'Гена', role: 'админ' },
-      ];
-      this.saveToStorage(this.users_key, demoUsers);
     }
   }
 }
