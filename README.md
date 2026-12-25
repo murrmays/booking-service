@@ -56,9 +56,3 @@ http://localhost:4200
     </td>
   </tr>
 </table>
-
-## Контакты
-
-Мой телеграмм: @murrmays
-
-Почта: maria40va@gmail.com

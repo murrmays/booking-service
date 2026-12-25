@@ -62,7 +62,7 @@ export class BookRoomComponent {
         this.isSubmitting.set(false);
       },
       error: () => {
-        this.message.set('Произошла ошибка прит бронировании');
+        this.message.set('Произошла ошибка при бронировании');
         this.isError.set(true);
         this.isSubmitting.set(false);
       },

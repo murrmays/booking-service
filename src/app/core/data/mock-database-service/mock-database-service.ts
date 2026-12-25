@@ -161,14 +161,19 @@ export class MockDatabaseService {
     return room.equipment?.some((item) => item.toLowerCase().includes(search)) ?? false;
   }
   private isRoomAvailable(room: Room, filter: RoomFilter): boolean {
-    const bookingsToday = this.readFromStorage<Booking[]>(this.booking_key).filter(
-      (b) => b.date === filter.date,
-    );
+    const bookings = this.readFromStorage<Booking[]>(this.booking_key);
 
-    const roomBookings = bookingsToday.filter((booking) => booking.room.id === room.id);
-
-    return !roomBookings.some((booking) =>
-      this.isTimeOverlapping(filter.startTime, filter.endTime, booking.startTime, booking.endTime),
+    return !bookings.some(
+      (booking) =>
+        booking.status === 'активна' &&
+        booking.date === filter.date &&
+        booking.room.id === room.id &&
+        this.isTimeOverlapping(
+          filter.startTime,
+          filter.endTime,
+          booking.startTime,
+          booking.endTime,
+        ),
     );
   }
 
